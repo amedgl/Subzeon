@@ -1,0 +1,3 @@
+{"name":"api.lab.test","type":"A","value":"192.0.2.10","ttl":300}
+{"name":"api.lab.test","type":"AAAA","value":"2001:db8::10","ttl":60}
+{"name":"demo.lab.test","type":"A","value":"2001:db8::20","ttl":300}
