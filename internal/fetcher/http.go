@@ -11,7 +11,7 @@ import (
 
 // FetchHostnames returns unique lowercase hostnames from crt.sh in first-seen order.
 func FetchHostnames(domain string) ([]string, error) {
-	domain = strings.TrimSpace(domain)
+	domain = strings.ToLower(strings.TrimSuffix(strings.TrimSpace(domain), "."))
 	if domain == "" {
 		return nil, fmt.Errorf("fetch hostnames: empty domain")
 	}
@@ -45,7 +45,8 @@ func FetchHostnames(domain string) ([]string, error) {
 	for _, entry := range entries {
 		for _, line := range strings.Split(entry.NameValue, "\n") {
 			name := strings.ToLower(strings.TrimPrefix(strings.TrimSpace(line), "*."))
-			if name == "" {
+			name = strings.TrimSuffix(name, ".")
+			if name != domain && !strings.HasSuffix(name, "."+domain) {
 				continue
 			}
 			if _, ok := seen[name]; ok {
