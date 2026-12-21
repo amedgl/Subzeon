@@ -2,6 +2,8 @@
 
 Subzeon is a lightweight Go CLI for Linux and WSL 2 with zero third-party dependencies. It automates subdomain discovery, resolves hostnames concurrently, and compares the results against a saved JSON Lines (JSONL) inventory.
 
+Subzeon is designed for ethical hackers, bug bounty hunters, and security researchers to discover and monitor subdomains within authorized scopes. It supports responsible security testing and domain asset inventory management.
+
 ## Key features
 
 - **Certificate Transparency discovery** — Subzeon queries `crt.sh`, splits multiline certificate entries, strips leading `*.` wildcards, and deduplicates lowercase hostnames.
