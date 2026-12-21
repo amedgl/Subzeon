@@ -36,7 +36,7 @@ The built-in `-h` and `-help` options print usage under the flag set name `dns-i
 
 ## Usage examples
 
-Replace `example.com` with a domain you are authorized to inventory.
+Replace `example.com` with a domain you are authorized to inventory. The `-d` flag sets the `crt.sh` query. Because the query alone cannot guarantee scope, Subzeon also checks each returned name locally. Only the requested domain and its subdomains are passed to DNS resolution.
 
 ### Run a basic scan
 
