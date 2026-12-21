@@ -100,3 +100,15 @@ If the CNAME lookup fails, Subzeon keeps the resolved IPs, prints `-` in the tab
 ## Responsible use
 
 Subzeon is intended strictly for authorized security testing, scoped bug bounty programs, and internal domain asset inventory management. Only inventory domains you own or have explicit permission to assess, and stay within the approved scope.
+
+For bug bounty programs, check the current scope, exclusions, and automation limits before each run. Subzeon filters names by domain, but individual subdomains may still be outside the approved scope. The tool sends the requested domain to `crt.sh` and queries DNS for matching names.
+
+## Legal disclaimer
+
+The MIT License grants permission to use the software. It does not grant permission to test third-party systems. You are responsible for obtaining authorization, following applicable laws and program rules, and protecting any inventory data you collect. Unauthorized use may have legal consequences.
+
+Subzeon is provided as is, without warranty. See the [full license](LICENSE) for the warranty disclaimer and limitation of liability.
+
+## License
+
+Subzeon is distributed under the [MIT License](LICENSE). You may use, modify, and redistribute the software, including commercially. Include the copyright and permission notices in all copies or substantial portions of the software.
