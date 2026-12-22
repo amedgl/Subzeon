@@ -21,6 +21,8 @@ func TestRunFlags(t *testing.T) {
 		{"missing domain", nil, 2, "-d"},
 		{"invalid concurrency", []string{"-d", "example.test", "-c", "0"}, 2, "-c"},
 		{"invalid timeout", []string{"-d", "example.test", "-t", "-1"}, 2, "-t"},
+		{"invalid DNS rate", []string{"-d", "example.test", "-rl", "0"}, 2, "-rl"},
+		{"invalid HTTP rate", []string{"-d", "example.test", "-http-rl", "-1"}, 2, "-http-rl"},
 		{"missing baseline", []string{"-d", "example.test", "-b", missing}, 1, "load baseline"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

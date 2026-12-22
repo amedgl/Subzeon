@@ -31,8 +31,14 @@ Subzeon uses only the Go standard library. Scans require HTTPS access to `crt.sh
 | `-o` | string | write displayed results to this JSONL file | `""` (terminal only) |
 | `-c` | int | maximum number of hosts to resolve concurrently | `50` |
 | `-t` | int | DNS timeout per host in milliseconds | `3000` |
+| `-rl` | int | maximum hostname resolutions started per second | `10` |
+| `-http-rl` | int | maximum HTTP requests started per second | `1` |
 
-Both `-c` and `-t` must be positive integers. Each host's IP and CNAME lookups share the timeout set by `-t`. The `crt.sh` request has a separate 15-second timeout.
+All four numeric flags require positive integers. Each host's IP and CNAME lookups share the timeout set by `-t`. The `crt.sh` request has a separate 15-second timeout.
+
+Each run uses independent DNS and HTTP limits. The first operation starts immediately, and idle time does not accumulate extra permits. The DNS limit applies across all workers. At the default rate, hosts start at least 100 ms apart. Waiting for a permit does not count against `-t`. One host can generate several DNS queries.
+
+The HTTP limit includes redirects. A typical run sends just one request to `crt.sh`, so `-http-rl` usually adds no delay.
 
 The built-in `-h` and `-help` options print usage under the flag set name `dns-inventory`.
 
@@ -92,6 +98,7 @@ If the CNAME lookup fails, Subzeon keeps the resolved IPs, prints `-` in the tab
 └── internal/
     ├── fetcher/
     │   └── http.go            crt.sh queries and hostname normalization
+    ├── ratelimit/             Shared rate limiter implementation
     ├── resolver/
     │   └── dns.go             DNS worker pool and Result type
     └── store/
