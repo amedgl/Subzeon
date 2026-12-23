@@ -6,6 +6,7 @@ import (
 	"reflect"
 	"strings"
 	"testing"
+	"time"
 )
 
 type scopeTransport struct{}
@@ -34,5 +35,33 @@ func TestFetchHostnamesDomainScope(t *testing.T) {
 	want := []string{"example.com", "api.example.com", "dev.api.example.com"}
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("got %q, want %q", got, want)
+	}
+}
+
+type redirectTransport struct{}
+
+func (redirectTransport) RoundTrip(req *http.Request) (*http.Response, error) {
+	if req.URL.Path == "/results" {
+		return scopeTransport{}.RoundTrip(req)
+	}
+	return &http.Response{
+		StatusCode: http.StatusFound,
+		Header:     http.Header{"Location": {"/results"}},
+		Body:       http.NoBody,
+	}, nil
+}
+
+func TestHTTPRateIncludesRedirects(t *testing.T) {
+	old := http.DefaultTransport
+	http.DefaultTransport = redirectTransport{}
+	t.Cleanup(func() { http.DefaultTransport = old })
+
+	start := time.Now()
+	got, err := FetchHostnamesWithRate("example.com", 20)
+	if err != nil || len(got) != 3 {
+		t.Fatalf("got %v, error %v", got, err)
+	}
+	if elapsed := time.Since(start); elapsed < 50*time.Millisecond {
+		t.Fatalf("redirect started too early: %v", elapsed)
 	}
 }

@@ -25,6 +25,8 @@ func run(args []string, stdout, stderr io.Writer) int {
 	outputPath := flags.String("o", "", "write displayed results to this JSONL file")
 	workers := flags.Int("c", 50, "maximum number of hosts to resolve concurrently")
 	timeoutMs := flags.Int("t", 3000, "DNS timeout per host in milliseconds")
+	dnsRate := flags.Int("rl", resolver.DefaultRate, "maximum hostname resolutions started per second")
+	httpRate := flags.Int("http-rl", fetcher.DefaultHTTPRate, "maximum HTTP requests started per second")
 	if err := flags.Parse(args); err != nil {
 		if err == flag.ErrHelp {
 			return 0
@@ -41,6 +43,9 @@ func run(args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintln(stderr, "a domain is required (-d)")
 		flags.Usage()
 		return 2
+	case *dnsRate < 1 || *httpRate < 1:
+		fmt.Fprintln(stderr, "-rl and -http-rl must be positive integers")
+		return 2
 	case *workers < 1 || *timeoutMs < 1:
 		fmt.Fprintln(stderr, "-c and -t must be positive integers")
 		return 2
@@ -56,12 +61,12 @@ func run(args []string, stdout, stderr io.Writer) int {
 		}
 	}
 
-	hosts, err := fetcher.FetchHostnames(*domain)
+	hosts, err := fetcher.FetchHostnamesWithRate(*domain, *httpRate)
 	if err != nil {
 		fmt.Fprintln(stderr, err)
 		return 1
 	}
-	results := resolver.ResolveBatch(hosts, *workers, *timeoutMs)
+	results := resolver.ResolveBatchWithRate(hosts, *workers, *timeoutMs, *dnsRate)
 	resolved := len(results)
 	if *baselinePath != "" {
 		results = store.FilterNewHosts(results, baseline)

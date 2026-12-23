@@ -5,7 +5,11 @@ import (
 	"net"
 	"sync"
 	"time"
+
+	"subzeon/internal/ratelimit"
 )
+
+const DefaultRate = 10
 
 // Result holds a host's IP addresses and its canonical name, when available.
 type Result struct {
@@ -18,7 +22,12 @@ type Result struct {
 // Both lookups share a per-host timeout. A nonpositive timeout returns no results.
 // A nonpositive worker count uses one worker.
 func ResolveBatch(hosts []string, workers int, timeoutMs int) []Result {
-	if len(hosts) == 0 || timeoutMs <= 0 {
+	return ResolveBatchWithRate(hosts, workers, timeoutMs, DefaultRate)
+}
+
+// ResolveBatchWithRate shares a single hostname start rate across all workers.
+func ResolveBatchWithRate(hosts []string, workers, timeoutMs, perSecond int) []Result {
+	if len(hosts) == 0 || timeoutMs <= 0 || perSecond < 1 {
 		return nil
 	}
 	if workers < 1 {
@@ -31,6 +40,7 @@ func ResolveBatch(hosts []string, workers int, timeoutMs int) []Result {
 	// Prefer Go's resolver so CNAME lookups respect the deadline on Windows.
 	resolver := &net.Resolver{PreferGo: true, Dial: net.DefaultResolver.Dial}
 	timeout := time.Duration(timeoutMs) * time.Millisecond
+	limiter := ratelimit.New(perSecond)
 	jobs := make(chan int)
 	results := make([]Result, len(hosts))
 	var wg sync.WaitGroup
@@ -39,6 +49,8 @@ func ResolveBatch(hosts []string, workers int, timeoutMs int) []Result {
 		go func() {
 			defer wg.Done()
 			for i := range jobs {
+				// Start the DNS timeout only after admission.
+				limiter.Wait(context.Background())
 				results[i] = resolveHost(resolver, hosts[i], timeout)
 			}
 		}()

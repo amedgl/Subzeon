@@ -7,10 +7,34 @@ import (
 	"net/url"
 	"strings"
 	"time"
+
+	"subzeon/internal/ratelimit"
 )
+
+const DefaultHTTPRate = 1
+
+type limitedTransport struct {
+	base    http.RoundTripper
+	limiter *ratelimit.Limiter
+}
+
+func (t limitedTransport) RoundTrip(req *http.Request) (*http.Response, error) {
+	if err := t.limiter.Wait(req.Context()); err != nil {
+		return nil, err
+	}
+	return t.base.RoundTrip(req)
+}
 
 // FetchHostnames returns unique lowercase hostnames from crt.sh in first-seen order.
 func FetchHostnames(domain string) ([]string, error) {
+	return FetchHostnamesWithRate(domain, DefaultHTTPRate)
+}
+
+// FetchHostnamesWithRate limits HTTP request starts, including redirects.
+func FetchHostnamesWithRate(domain string, perSecond int) ([]string, error) {
+	if perSecond < 1 {
+		return nil, fmt.Errorf("HTTP rate must be positive")
+	}
 	domain = strings.ToLower(strings.TrimSuffix(strings.TrimSpace(domain), "."))
 	if domain == "" {
 		return nil, fmt.Errorf("fetch hostnames: empty domain")
@@ -23,7 +47,10 @@ func FetchHostnames(domain string) ([]string, error) {
 	}
 	req.Header.Set("User-Agent", "subzeon/1.0")
 
-	client := &http.Client{Timeout: 15 * time.Second}
+	client := &http.Client{
+		Timeout:   15 * time.Second,
+		Transport: limitedTransport{base: http.DefaultTransport, limiter: ratelimit.New(perSecond)},
+	}
 	resp, err := client.Do(req)
 	if err != nil {
 		return nil, fmt.Errorf("query crt.sh: %w", err)
